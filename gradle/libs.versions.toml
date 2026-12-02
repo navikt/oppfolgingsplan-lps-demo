@@ -1,0 +1,5 @@
+[versions]
+ktor = "4.0.0"
+
+[libraries]
+ktor-server-core = { module = "io.ktor:ktor-server-core", version.ref = "ktor" }
