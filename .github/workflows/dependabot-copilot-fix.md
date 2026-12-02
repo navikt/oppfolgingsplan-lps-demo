@@ -23,6 +23,7 @@ on:
   status-comment: false
   permissions:
     actions: write
+    checks: read
     contents: read
     pull-requests: read
   steps:
@@ -43,28 +44,38 @@ on:
           def scalar:
             gsub("^\\s+|\\s+$"; "")
             | if length >= 2 and ((startswith("\"") and endswith("\"")) or (startswith("\u0027") and endswith("\u0027")))
-              then .[1:-1] else . end
-            | if test("^(null|Null|NULL|~)?$") or test("^\\s*$") then null else . end;
+              then .[1:-1] | if test("^\\s*$") then null else . end
+              elif test("^(null|Null|NULL|~)?$") then null
+              else . end;
           (.commit.message | split("\n---\nupdated-dependencies:\n")) as $parts
           | if ($parts | length) < 2 then "" else
               ([$parts[-1] | capture("^(?<block>[\\s\\S]*?)\\n\\.\\.\\.(\\n|$)")] | .[0].block // null) as $block
               | if $block == null then "" else
                   ($block | split("\n") | map(select(test("^\\s*$") | not))) as $lines
                   | if any($lines[]; test("^(- |  )[a-z-]+:") | not) then "" else
-                      reduce $lines[] as $line ([];
-                        ($line | capture("^(?<indent>- |  )(?<key>[a-z-]+):(?<value>.*)$")) as $entry
-                        | (if $entry.indent == "- " then . + [{}] else . end)
-                        | if length == 0 then .
-                          elif $entry.key == "dependency-name" then .[-1].name = ($entry.value | scalar)
-                          elif $entry.key == "dependency-version" then .[-1].version = ($entry.value | scalar)
-                          else . end)
-                      | if length == 0 or any(.[]; .name == null or .version == null) then ""
-                        else map("\(.name)@\(.version)") | sort | join("\n") end
+                      reduce $lines[] as $line ({deps: [], keys: null, bad: false};
+                        if .bad then . else
+                          ($line | capture("^(?<indent>- |  )(?<key>[a-z-]+):(?<value>.*)$")) as $entry
+                          | (if $entry.indent == "- " then .deps += [{}] | .keys = [] else . end)
+                          | if .keys == null or (.keys | index($entry.key)) != null then .bad = true
+                            else .keys += [$entry.key]
+                              | if $entry.key == "dependency-name" then .deps[-1].name = ($entry.value | scalar)
+                                elif $entry.key == "dependency-version" then .deps[-1].version = ($entry.value | scalar)
+                                else . end
+                            end
+                        end)
+                      | if .bad or (.deps | length) == 0 or any(.deps[]; .name == null or .version == null) then ""
+                        else .deps | map("\(.name)@\(.version)") | sort | join("\n") end
                     end
                 end
             end'
-        # Konklusjonen Copilot skriver etter dependency-updates.instructions.md.
-        verdict='[.[] | capture("\\*\\*Copilot-fix:\\*\\*\\s*`?(?<value>needed|none|unknown)\\b"; "g").value] | last // ""'
+        # Konklusjonslinjen fra dependency-updates.instructions.md, alene på en linje.
+        # Ulike verdier i samme review gir "conflicting".
+        verdict='
+          [.[] | split("\n")[] | sub("\r$"; "")
+            | capture("^\\*\\*Copilot-fix:\\*\\*[ \\t]*`?(?<value>needed|none|unknown)`?[ \\t]*$").value]
+          | unique
+          | if length == 0 then "" elif length == 1 then .[0] else "conflicting" end'
 
         if [ -n "$REQUESTED" ]; then
           case "$REQUESTED" in *[!0-9]*) echo "::error::pr-number må være et tall"; exit 1;; esac
@@ -85,6 +96,7 @@ on:
             elif any(.labels[]; .name == "copilot-fix") then "har allerede etiketten copilot-fix"
             else "" end' <<<"$pull")
           head_sha=$(jq -r .head.sha <<<"$pull")
+          review_id=""
           if [ -z "$reason" ]; then
             others=$(gh api --paginate "repos/$REPO/pulls/$number/commits?per_page=100" \
               --jq '.[] | select(.author.login != "dependabot[bot]") | .sha' | wc -l | tr -d ' ')
@@ -102,7 +114,7 @@ on:
             # tidligere Dependabot-commit med samme oppdatering (en rebase), som i v2.
             head_key=$(gh api "repos/$REPO/commits/$head_sha" | jq -r "$update_key")
             reviews=$(gh api --paginate "repos/$REPO/pulls/$number/reviews?per_page=100" \
-              --jq '.[] | select(.user.login == "copilot-pull-request-reviewer[bot]" and .commit_id != null) | "\(.id) \(.commit_id)"')
+              --jq '.[] | select(.user.login == "copilot-pull-request-reviewer[bot]" and .commit_id != null and .state != "PENDING") | "\(.id) \(.commit_id)"')
             same=""
             while read -r id sha; do
               [ -n "$id" ] || continue
@@ -121,13 +133,15 @@ on:
               latest=$(jq -n -c "$ids | max")
               texts=$( {
                 gh api --paginate "repos/$REPO/pulls/$number/reviews?per_page=100" --jq ".[] | select(.id == $latest) | .body // \"\""  | jq -R -s .
-                gh api --paginate "repos/$REPO/pulls/$number/comments?per_page=100" --jq ".[] | select(.pull_request_review_id == $latest) | .body" | jq -R -s .
+                gh api --paginate "repos/$REPO/pulls/$number/comments?per_page=100" --jq ".[] | select(.pull_request_review_id == $latest and .user.login == \"Copilot\") | .body" | jq -R -s .
               } | jq -s -c .)
               value=$(jq -r "$verdict" <<<"$texts")
+              review_id=$latest
             fi
             case "$value" in
               needed) trigger="Copilot-reviewen sier at noe bør rettes" ;;
               "") reason="har ingen Copilot-konklusjon for denne oppdateringen, og CI er ikke rød" ;;
+              conflicting) reason="Copilot-reviewen har motstridende konklusjoner, og CI er ikke rød" ;;
               *) reason="Copilot-reviewen konkluderer med «$value», og CI er ikke rød" ;;
             esac
           fi
@@ -146,6 +160,7 @@ on:
             echo "head_ref=$(jq -r .head.ref <<<"$pull")"
             echo "head_sha=$head_sha"
             echo "trigger=$trigger"
+            echo "review_id=$review_id"
           } >> "$GITHUB_OUTPUT"
           exit 0
         done
@@ -158,8 +173,14 @@ jobs:
       head_ref: ${{ steps.select.outputs.head_ref }}
       head_sha: ${{ steps.select.outputs.head_sha }}
       trigger: ${{ steps.select.outputs.trigger }}
+      review_id: ${{ steps.select.outputs.review_id }}
+  # En ny kjøring av feilede jobber gjenbruker aktiveringen fra første forsøk.
+  # De betalte jobbene kjører derfor bare i første forsøk.
   agent:
     needs: [pre_activation, activation]
+    if: github.run_attempt == '1'
+  detection:
+    if: github.run_attempt == '1'
   # safe_outputs bruker !cancelled() og må derfor kreve suksess eksplisitt.
   # En ny kjøring av feilede jobber gjenbruker et gammelt head_guard-resultat,
   # så bare første forsøk får pushe.
@@ -328,8 +349,10 @@ med den nye versjonen.
 ## Fremgangsmåte
 
 1. Les PR-en med `pull_request_read`: beskrivelse, endrede filer, Copilots
-   review-kommentarer og eventuelle feilede checks. Punktene under
-   **Must change** og **Should change** i Copilots review er oppgavelisten din.
+   review-kommentarer og eventuelle feilede checks. Bruk Copilot-reviewen med id
+   `${{ needs.pre_activation.outputs.review_id }}`. Er id-en tom, bruk den nyeste
+   Copilot-reviewen. Punktene under **Must change** og **Should change** i den
+   reviewen er oppgavelisten din.
    Kontroller hvert punkt mot release notes og koden før du endrer noe.
 2. PR-branchen `${{ needs.pre_activation.outputs.head_ref }}` er allerede
    sjekket ut. Bli på den. Rettelsen må committes oppå den.
@@ -348,8 +371,8 @@ med den nye versjonen.
    Kjør `corepack pnpm exec tsc --noEmit` og `corepack pnpm exec biome check src`.
    Feil som bare gjelder `@navikt/next-logger`, kan du se bort fra. `next build`
    virker ikke uten denne pakken. Oppdaterer PR-en `@navikt/next-logger` selv,
-   kan du ikke verifisere endringen. Si da tydelig i kommentaren at
-   typesjekken er delvis og at oppdateringen ikke er verifisert.
+   kan du ikke verifisere endringen. Push da ingenting. Skriv bare en kommentar
+   med det du fant, og si tydelig at endringen ikke er verifisert.
 5. Rett punktene fra Copilots review og feilene du finner. Følg kodestilen i
    repoet og `.github/copilot-instructions.md`. Et punkt som krever endring
    utenfor `src/`, beskriver du i kommentaren i stedet.
