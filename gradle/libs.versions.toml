@@ -1,0 +1,7 @@
+[versions]
+ktor = "4.0.0"
+kotest = "6.2.7"
+
+[libraries]
+ktor-server-core = { module = "io.ktor:ktor-server-core", version.ref = "ktor" }
+kotest-runner = { module = "io.kotest:kotest-runner-junit5", version.ref = "kotest" }
