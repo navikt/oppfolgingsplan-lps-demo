@@ -1,0 +1,31 @@
+name: Test draft-tilgang
+on:
+  push:
+    branches: [test-draft-tilgang]
+permissions: {}
+jobs:
+  pr-write:
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          n=$(gh pr list --repo "$REPO" --head test-draft-tilgang --json number --jq '.[0].number')
+          gh pr ready "$n" --repo "$REPO" --undo && echo "RESULTAT pr-write: OK" || echo "RESULTAT pr-write: FEIL"
+          gh pr ready "$n" --repo "$REPO" || true
+  pr-and-contents-write:
+    needs: pr-write
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+      contents: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          n=$(gh pr list --repo "$REPO" --head test-draft-tilgang --json number --jq '.[0].number')
+          gh pr ready "$n" --repo "$REPO" --undo && echo "RESULTAT pr-and-contents-write: OK" || echo "RESULTAT pr-and-contents-write: FEIL"
