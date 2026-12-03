@@ -31,7 +31,7 @@ on:
     - name: Velg Dependabot-PR
       # Den delte delen leser outputs fra steget med id select.
       id: select
-      uses: navikt/teamesyfo-github-actions-workflows/actions/dependabot-automerge/copilot-fix@4a7c2679f8ba876df4853a06bc998c631265ff45
+      uses: navikt/teamesyfo-github-actions-workflows/actions/dependabot-automerge/copilot-fix@eed7648bd5b9bff6863eeda0cf52e8c7e346b036
       with:
         pr-number: ${{ github.event.inputs.pr-number }}
 
@@ -50,6 +50,7 @@ timeout-minutes: 45
 permissions:
   actions: read
   contents: read
+  packages: read
   pull-requests: read
   copilot-requests: write
 
@@ -65,27 +66,15 @@ network:
 
 # Velgeren, jobbene, verktøyene, safe-outputs og den felles prompten.
 imports:
-  - uses: navikt/teamesyfo-github-actions-workflows/.github/workflows/shared/dependabot-copilot-fix.md@4a7c2679f8ba876df4853a06bc998c631265ff45
+  - uses: navikt/teamesyfo-github-actions-workflows/.github/workflows/shared/dependabot-copilot-fix.md@eed7648bd5b9bff6863eeda0cf52e8c7e346b036
     with:
       ci-start: empty-commit
 ---
 
 ## Bygg og verifiser
 
-- `@navikt/next-logger` ligger bare i GitHub Packages, og du har ikke token.
-  Installer derfor bare offentlige pakker, midlertidig:
-  ```bash
-  jq 'del(.dependencies["@navikt/next-logger"])' package.json > /tmp/gh-aw/agent/package.json
-  cp /tmp/gh-aw/agent/package.json package.json
-  printf 'registry=https://registry.npmjs.org/\n' > .npmrc
-  corepack pnpm install --no-frozen-lockfile --ignore-scripts
-  ```
-- Kjør `corepack pnpm exec tsc --noEmit` og `corepack pnpm exec biome check src`.
-  Feil som bare gjelder `@navikt/next-logger`, kan du se bort fra. `next build`
-  virker ikke uten denne pakken.
-- Oppdaterer PR-en `@navikt/next-logger` selv, kan du ikke verifisere endringen.
-  Push da ingenting. Skriv bare en kommentar med det du fant, og si tydelig at
-  endringen ikke er verifisert.
-- Gjenopprett filene før du committer:
-  `git checkout -- package.json pnpm-lock.yaml .npmrc`.
-- Ikke endre `.npmrc`, `package.json` eller `pnpm-lock.yaml`.
+- Avhengighetene er allerede installert i `node_modules`. Ikke kjør
+  `pnpm install`.
+- Generer rutetypene til Next.js med `corepack pnpm exec next typegen`.
+- Kjør `corepack pnpm exec tsc --noEmit` og `corepack pnpm exec biome check .`.
+  Repoet har ingen enhetstester. `next build` kjøres av CI.
