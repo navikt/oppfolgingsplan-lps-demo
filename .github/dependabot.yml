@@ -23,6 +23,8 @@ updates:
       # Oppdateres med `gh aw upgrade` og ny kompilering, ikke av Dependabot.
       - dependency-name: "github/gh-aw-actions*"
 
+  # Testoppsett for copilot-fix (navikt/teamesyfo-github-actions-workflows#299):
+  # date-fns er nedgradert til v2 med vilje, så major-PR-en til v4 brekker src/.
   - package-ecosystem: npm
     directory: "/"
     schedule:
