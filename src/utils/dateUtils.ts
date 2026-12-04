@@ -1,5 +1,5 @@
-import format from "date-fns/format";
-import parseISO from "date-fns/parseISO";
+import { format } from "date-fns/format";
+import { parseISO } from "date-fns/parseISO";
 
 const MILLISEKUNDER_PER_DAG = 86400000;
 
@@ -69,6 +69,7 @@ export function toDate(date: string | Date): Date {
   return typeof date === "string" ? parseISO(date) : date;
 }
 
+/** Returnerer datoen som lokal tid uten tidssone, for eksempel `2026-12-04T10:30:00.000`. */
 export const formatAsLocalDateTime = (date: Date) => {
   return format(date, "yyyy-MM-dd'T'HH:mm:ss.SSS");
 };
