@@ -1,5 +1,6 @@
 import format from "date-fns/format";
 import parseISO from "date-fns/parseISO";
+import dayjs from "dayjs";
 
 const MILLISEKUNDER_PER_DAG = 86400000;
 
@@ -10,8 +11,7 @@ export const erGyldigDatoIFortiden = (dato: string) => {
 };
 
 export const restdatoTildato = (dato: string) => {
-  const datum = dato.split("T")[0];
-  return datum.split("-").reverse().join(".");
+  return dayjs(dato.split("T")[0]).format("DD.MM.YYYY");
 };
 
 export function createDateMonthsFromNow(months: number) {
