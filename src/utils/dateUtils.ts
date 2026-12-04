@@ -1,6 +1,6 @@
-import format from "date-fns/format";
-import parseISO from "date-fns/parseISO";
-import dayjs from "dayjs";
+import { format } from "date-fns/format";
+import { isValid } from "date-fns/isValid";
+import { parseISO } from "date-fns/parseISO";
 
 const MILLISEKUNDER_PER_DAG = 86400000;
 
@@ -11,7 +11,10 @@ export const erGyldigDatoIFortiden = (dato: string) => {
 };
 
 export const restdatoTildato = (dato: string) => {
-  return dayjs(dato.split("T")[0]).format("DD.MM.YYYY");
+  const parsetDato = parseISO(dato.split("T")[0]);
+  return isValid(parsetDato)
+    ? format(parsetDato, "dd.MM.yyyy")
+    : "Invalid Date";
 };
 
 export function createDateMonthsFromNow(months: number) {
