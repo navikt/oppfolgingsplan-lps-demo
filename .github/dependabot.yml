@@ -28,6 +28,7 @@ updates:
 
   # Testoppsett for copilot-fix (navikt/teamesyfo-github-actions-workflows#299):
   # date-fns er nedgradert til v2 med vilje, så major-PR-en til v4 brekker src/.
+  # Andre runde (desember 2026) tester Grillmester-skills og review før push.
   - package-ecosystem: npm
     directory: "/"
     schedule:

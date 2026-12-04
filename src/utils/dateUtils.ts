@@ -1,4 +1,5 @@
-import { format, parseISO } from "date-fns";
+import format from "date-fns/format";
+import parseISO from "date-fns/parseISO";
 
 const MILLISEKUNDER_PER_DAG = 86400000;
 
