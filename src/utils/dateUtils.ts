@@ -1,5 +1,6 @@
-import { format } from "date-fns/format";
-import { parseISO } from "date-fns/parseISO";
+import format from "date-fns/format";
+import parseISO from "date-fns/parseISO";
+import dayjs from "dayjs";
 
 const MILLISEKUNDER_PER_DAG = 86400000;
 
@@ -10,8 +11,7 @@ export const erGyldigDatoIFortiden = (dato: string) => {
 };
 
 export const restdatoTildato = (dato: string) => {
-  const datum = dato.split("T")[0];
-  return datum.split("-").reverse().join(".");
+  return dayjs(dato.split("T")[0]).format("DD.MM.YYYY");
 };
 
 export function createDateMonthsFromNow(months: number) {
@@ -69,7 +69,6 @@ export function toDate(date: string | Date): Date {
   return typeof date === "string" ? parseISO(date) : date;
 }
 
-/** Returnerer datoen som lokal tid uten tidssone, for eksempel `2026-12-04T10:30:00.000`. */
 export const formatAsLocalDateTime = (date: Date) => {
   return format(date, "yyyy-MM-dd'T'HH:mm:ss.SSS");
 };
