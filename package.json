@@ -16,9 +16,9 @@
     "prepare": "lefthook install --reset-hooks-path"
   },
   "dependencies": {
-    "@navikt/aksel-icons": "^8.23.2",
-    "@navikt/ds-css": "^8.23.2",
-    "@navikt/ds-react": "^8.23.2",
+    "@navikt/aksel-icons": "^8.24.0",
+    "@navikt/ds-css": "^8.24.0",
+    "@navikt/ds-react": "^8.24.0",
     "@navikt/next-logger": "^5.0.2",
     "axios": "^1.22.0",
     "axios-better-stacktrace": "^2.1.7",
