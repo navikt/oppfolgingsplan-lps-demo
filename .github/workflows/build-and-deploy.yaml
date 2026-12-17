@@ -27,7 +27,7 @@ jobs:
       - uses: navikt/teamesyfo-github-actions-workflows/actions/setup-pnpm@main
         with:
           NPM_AUTH_TOKEN: ${{ secrets.READER_TOKEN }}
-          node-version: 24.x
+          node-version: "26"
       - name: Build application
         run: pnpm run build
       - name: cache workspace
