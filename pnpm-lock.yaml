@@ -198,11 +198,11 @@ importers:
         specifier: ^5.0.2
         version: 5.0.2(next@16.5.3(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(pino@10.3.1)
       axios:
-        specifier: ^1.22.0
-        version: 1.22.0(debug@4.4.3)
+        specifier: ^1.23.0
+        version: 1.23.0(debug@4.4.3)
       axios-better-stacktrace:
         specifier: ^2.1.7
-        version: 2.1.7(axios@1.22.0(debug@4.4.3))
+        version: 2.1.7(axios@1.23.0(debug@4.4.3))
       babel-plugin-react-compiler:
         specifier: ^1.0.0
         version: 1.0.0
@@ -954,8 +954,8 @@ packages:
     peerDependencies:
       axios: '*'
 
-  axios@1.22.0:
-    resolution: {integrity: sha512-lVasoE0YvI6ep7jo1dAsukB7lV6VO7uqQZv03ylIc4g7Y2Vamnl0Fim+EBPgp24gUPgqbDXRAMvynAW4KK119g==}
+  axios@1.23.0:
+    resolution: {integrity: sha512-S/cGPf+AbgUwF3JU0/oGMEcYCKIcO7srHhHN+Y72g1cP/3pk/S0a7jF8plEXjc+d4QxmTshmK3m7tvSYnEYuCQ==}
 
   babel-plugin-react-compiler@1.0.0:
     resolution: {integrity: sha512-Ixm8tFfoKKIPYdCCKYTsqv+Fd4IJ0DQqMyEimo+pxUOMUR9cVPlwTrFt9Avu+3cb6Zp3mAzl+t1MrG2fxxKsxw==}
@@ -1923,11 +1923,11 @@ snapshots:
 
   atomic-sleep@1.0.0: {}
 
-  axios-better-stacktrace@2.1.7(axios@1.22.0(debug@4.4.3)):
+  axios-better-stacktrace@2.1.7(axios@1.23.0(debug@4.4.3)):
     dependencies:
-      axios: 1.22.0(debug@4.4.3)
+      axios: 1.23.0(debug@4.4.3)
 
-  axios@1.22.0(debug@4.4.3):
+  axios@1.23.0(debug@4.4.3):
     dependencies:
       follow-redirects: 1.16.3(debug@4.4.3)
       form-data: 4.0.6
